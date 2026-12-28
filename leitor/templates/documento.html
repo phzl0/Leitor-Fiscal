@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set c = d.campos %}{% set aberto = d.situacao == 'conferir' %}
+{% set erros = itens_conferidos|selectattr(0, 'equalto', 'erro')|list|length %}{% set atencoes = itens_conferidos|selectattr(0, 'equalto', 'atencao')|list|length %}
+{% block titulo %}{{ c.emitente or d.nome }}{% endblock %}
+{% block corpo %}
+<div class="mesa">
+<section class="folha {{ 'branca' if not aberto else 'rosa' if erros else 'amarela' if atencoes else 'branca' }}">
+  <div class="folha-topo"><div><h1>{{ c.emitente or ('Boleto sem nome' if c.tipo == 'boleto' else 'Nota sem nome') }}</h1><p class="total">{{ c.valor|reais if c.valor else 'Valor não lido' }}</p></div>
+  {% if not aberto %}<strong class="carimbo {{ d.situacao }}">{{ d.situacao }}<small>{{ d.decidido_em[:10]|dia }}</small></strong>{% endif %}</div>
+
+  <h2>{% if erros %}{{ erros }} {{ 'erro' if erros == 1 else 'erros' }} para resolver{% elif atencoes %}As contas fecham, mas leia os avisos{% else %}Todas as contas fecham{% endif %}</h2>
+  <ul class="conferencia">{% for nivel, frase in itens_conferidos %}<li class="{{ nivel }}"><span aria-label="{{ {'erro': 'Erro', 'atencao': 'Atenção', 'ok': 'Certo'}[nivel] }}">{{ {'erro': '✗', 'atencao': '!', 'ok': '✓'}[nivel] }}</span>{{ frase }}</li>{% endfor %}</ul>
+
+  {% if aberto and com_ia %}<form class="ia" method="post" action="{{ url_for('ler_com_ia', ident=d.id) }}"><button class="segundo">Ler com IA</button><small>Envia este arquivo ao Gemini, do Google. Leva alguns segundos.</small></form>{% endif %}
+
+  <h2>Dados</h2>
+  <form id="dados" method="post" action="{{ url_for('salvar', ident=d.id) }}"><fieldset {{ '' if aberto else 'disabled' }}>
+    <label>Tipo<select name="tipo"><option value="nota" {{ 'selected' if c.tipo == 'nota' }}>Nota fiscal</option><option value="boleto" {{ 'selected' if c.tipo == 'boleto' }}>Boleto</option></select></label>
+    {% for campo, rotulo in rotulos.items() if c.tipo == 'nota' or campo not in ('numero', 'valor_produtos') %}
+    <label class="{{ 'largo' if campo in ('codigo', 'emitente', 'destinatario') }}">{{ rotulo }}{% if c[campo] %} <small>{{ origens[d.origens.get(campo, 'voce')] }}</small>{% endif %}
+      <input name="{{ campo }}" {% if campo in datas %}type="date" value="{{ c[campo] }}"{% elif campo in ('valor', 'valor_produtos') %}inputmode="decimal" value="{{ c[campo]|virgula }}"{% else %}value="{{ c[campo] }}"{% endif %}></label>
+    {% endfor %}
+    {% if aberto %}<button class="segundo largo">Salvar e conferir de novo</button>{% endif %}
+  </fieldset></form>
+
+  {% if c.itens %}<h2>Produtos</h2><div class="rolar" tabindex="0" role="region" aria-label="Produtos da nota"><table><thead><tr><th>Código</th><th>Produto</th><th>Quantidade</th><th>Preço</th><th>Total</th></tr></thead><tbody>
+  {% for item in c.itens %}<tr><td>{{ item.codigo }}</td><td>{{ item.descricao }}</td><td>{{ item.quantidade|virgula }}</td><td>{{ item.valor_unitario|reais if item.valor_unitario }}</td><td>{{ item.valor_total|reais if item.valor_total }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+  {% if comandos[0] %}<h2>Comandos para o RPA</h2><p>Cole um de cada vez no chat do RPA-Automation-Lab. O preço é o de custo da nota: ajuste para o de venda.</p>
+  <textarea readonly rows="{{ [comandos[0]|length * 2, 12]|min }}" aria-label="Comandos para o RPA">{{ comandos[0]|join('\n') }}</textarea>{% endif %}
+  {% if comandos[1] %}<p>Ficaram de fora, por falta de código ou quantidade quebrada: {{ comandos[1]|join(', ') }}.</p>{% endif %}
+
+  <form class="decisao" method="post" action="{{ url_for('decidir', ident=d.id) }}">
+    {% if aberto %}{% if not erros %}<button name="decisao" value="aprovado">Aprovar</button>{% endif %}<button class="segundo" name="decisao" value="recusado">Recusar</button>
+    {% else %}<button class="segundo" name="decisao" value="conferir">Reabrir</button>{% endif %}</form>
+  {% if d.situacao != 'aprovado' %}<details><summary>Apagar este documento</summary><form method="post" action="{{ url_for('apagar', ident=d.id) }}"><label class="marcar"><input type="checkbox" name="certeza" value="sim" required> Apagar o arquivo e os dados. Não dá para desfazer.</label><button class="segundo">Apagar</button></form></details>{% endif %}
+  <p class="limite">O programa confere contas, não a origem. Ele não consulta a SEFAZ nem o banco: veja se o beneficiário é mesmo seu fornecedor antes de pagar.</p>
+</section>
+<section class="original"><h2>Original</h2><p>{{ d.nome }} <a href="{{ url_for('original', ident=d.id) }}" target="_blank" rel="noopener">Abrir em outra aba</a></p>
+{% if d.formato.startswith('image/') %}<img src="{{ url_for('original', ident=d.id) }}" alt="Documento enviado">{% else %}<iframe src="{{ url_for('original', ident=d.id) }}" title="Documento enviado"></iframe>{% endif %}</section>
+</div>
+{% endblock %}

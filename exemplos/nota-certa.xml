@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe35261212ABC34501DE35550010000001181123456781" versao="4.00">
+<ide><nNF>118</nNF><dhEmi>2026-12-20T10:00:00-03:00</dhEmi><tpAmb>1</tpAmb></ide>
+<emit><CNPJ>12ABC34501DE35</CNPJ><xNome>Copiadora Luz &amp; Cia</xNome></emit><dest><CPF>52998224725</CPF><xNome>Pessoa Fictícia</xNome></dest>
+<det nItem="1"><prod><cProd>PAP-A4</cProd><xProd>Papel A4</xProd><qCom>2.0000</qCom><vUnCom>150.0000</vUnCom><vProd>300.00</vProd><indTot>1</indTot></prod></det>
+<det nItem="2"><prod><cProd>FITA</cProd><xProd>Fita larga</xProd><qCom>1.0000</qCom><vUnCom>20.0000</vUnCom><vProd>20.00</vProd><indTot>1</indTot></prod></det>
+<total><ICMSTot><vProd>320.00</vProd><vNF>320.00</vNF></ICMSTot></total></infNFe></NFe><protNFe><infProt><cStat>100</cStat></infProt></protNFe></nfeProc>

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set vias = {'erro': ('rosa', 'Tem erro'), 'atencao': ('amarela', 'Pede atenção'), 'ok': ('branca', 'Números conferem')} %}
+{% block corpo %}
+<div class="abertura">
+  <div><h1>Notas e boletos, conferidos número por número</h1>
+  <p>O programa refaz as contas dos dígitos, dos valores e das datas. Quem aprova é você.</p></div>
+  <form class="envio" method="post" action="{{ url_for('enviar') }}" enctype="multipart/form-data">
+    <label for="arquivos">Solte aqui o XML, o PDF ou a foto</label>
+    <input id="arquivos" type="file" name="arquivos" multiple required accept=".xml,.pdf,.png,.jpg,.jpeg,.webp">
+    <button>Ler documentos</button>
+    <small>Os arquivos ficam neste computador.</small>
+  </form>
+</div>
+{% for titulo, documentos in grupos %}{% if documentos or loop.first %}
+<section class="pilha">
+  <div class="pilha-topo"><h2>{{ titulo }}</h2>{% if titulo == 'Aprovados' %}<a href="{{ url_for('aprovados') }}">Baixar planilha</a>{% endif %}</div>
+  {% for d in documentos %}{% set c = d.campos %}
+  <a class="via {{ vias[d.pior][0] if d.situacao == 'conferir' else 'branca' }}" href="{{ url_for('documento', ident=d.id) }}">
+    <span class="numero">{{ d.id }}</span>
+    <span class="quem"><strong>{{ c.emitente or d.nome }}</strong><small>{{ 'Boleto' if c.tipo == 'boleto' else 'Nota ' ~ c.numero }}{% if c.vencimento %}, vence em {{ c.vencimento|dia }}{% elif c.emissao %}, emitida em {{ c.emissao|dia }}{% endif %}</small></span>
+    <span class="quanto">{{ c.valor|reais if c.valor else 'Sem valor' }}</span>
+    <span class="estado">{{ vias[d.pior][1] if d.situacao == 'conferir' else ('Aprovado' if d.situacao == 'aprovado' else 'Recusado') }}</span>
+  </a>
+  {% else %}<p class="vazio">Nada para conferir. Envie o primeiro documento acima.</p>{% endfor %}
+</section>
+{% endif %}{% endfor %}
+{% endblock %}

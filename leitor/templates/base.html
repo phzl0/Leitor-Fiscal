@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titulo %}Leitor Fiscal{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='marca.svg') }}"><link rel="stylesheet" href="{{ url_for('static', filename='vias.css') }}">
+<body>
+<header><a href="{{ url_for('inicio') }}"><img src="{{ url_for('static', filename='marca.svg') }}" alt="" width="40" height="40">Leitor Fiscal</a></header>
+<main>
+{% for frase in get_flashed_messages() %}<p class="recado" role="status">{{ frase }}</p>{% endfor %}
+{% block corpo %}{% endblock %}
+</main>
+</body>
+</html>
